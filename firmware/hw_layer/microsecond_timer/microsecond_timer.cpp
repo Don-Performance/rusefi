@@ -179,9 +179,9 @@ void initMicrosecondTimer() {
 	validateHardwareTimer();
 
 	watchDogBuddyCallback();
-#if EFI_EMULATE_POSITION_SENSORS
+	// Independent of the trigger emulator: detects a stalled scheduler timer (e.g. missed compare match), which
+	// the hardware IWDG does not catch since threads keep running
 	watchdogControllerInstance.start();
-#endif /* EFI_EMULATE_POSITION_SENSORS */
 }
 
 #endif /* EFI_PROD_CODE */

@@ -86,13 +86,12 @@ StorageStatus SettingStorageFlash::store(size_t id, const uint8_t *ptr, size_t s
 	efiPrintf("Flash: Writing storage ID %d  @0x%x... %d bytes", id, addr, size);
 	efitick_t startNt = getTimeNowNt();
 
-	// Erasing/programming internal flash can stall execution long enough to trip the
-	// linear time check. Settings writes already suspend it in writeToFlashNowImpl(),
-	// but other records (LTFT, extra pages) are stored through here directly.
-	// problem: this line seems to be useful for single bank flash, probably not needed for some other layouts like dual or external?
-	suspendLinearTimeWatcher();
-
 	if (!mcuCanFlashWhileRunning()) {
+		// Erase/program stalls the CPU here (single bank, or code in the bank being
+		// written). Give the linear time check a grace period. Settings writes get it
+		// in writeToFlashNowImpl() already, other records (LTFT, extra pages) only here.
+		suspendLinearTimeWatcher();
+
 		// there's no wdgStop() for STM32, so we cannot disable it.
 		// we just set a long timeout of 5 secs to wait until flash is done.
 		startWatchdog(WATCHDOG_FLASH_TIMEOUT_MS);

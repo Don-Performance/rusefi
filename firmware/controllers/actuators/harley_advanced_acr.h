@@ -42,10 +42,11 @@ private:
 	void setOutputs(bool high);
 	void armSchedule(int syncCounter);
 
-	enum class AcrMode {
-		ForceOn,
-		Windowed,
-		Off,
+	// values are logged as acrMode
+	enum class AcrMode : uint8_t {
+		Off = 0,
+		ForceOn = 1,
+		Windowed = 2,
 	};
 
 	bool m_initialized = false;

@@ -56,6 +56,8 @@ void HarleyAcr::onSlowCallback() {
 	engine->engineState.acrActive = acrState;
 	enginePins.harleyAcr.setValue(acrState);
 	enginePins.harleyAcr2.setValue(acrState);
+	engine->engineState.acrRearValve = enginePins.harleyAcr.getLogicValue();
+	engine->engineState.acrFrontValve = enginePins.harleyAcr2.getLogicValue();
 	m_active = acrState;
 }
 

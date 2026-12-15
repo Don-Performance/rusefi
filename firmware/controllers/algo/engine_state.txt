@@ -52,9 +52,13 @@ struct_no_prefix engine_state_s
 	int8_t smartChipState
 	int8_t smartChipRestartCounter
 	int8_t smartChipAliveCounter
+	! advanced ACR only: 0 = Off, 1 = ForceOn, 2 = Windowed
+	uint8_t acrMode;Harley ACR mode;"", 1, 0, 0, 2, 0
 	bit startStopPhysicalState
   bit acrActive;Harley ACR Active
 	bit acrEngineMovedRecently
+	bit acrRearValve;Harley ACR rear valve
+	bit acrFrontValve;Harley ACR front valve
 	! same field is used for narrow band heater enable and wide band enable via CAN
 	bit heaterControlEnabled
 	bit luaDigitalState0

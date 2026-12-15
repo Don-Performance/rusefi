@@ -43,6 +43,12 @@ static void scheduleOpen(HarleyAdvancedAcrActor& actor);
 
 static void scheduleClose(HarleyAdvancedAcrActor& actor);
 
+// acrActive only reflects the mode, these follow the actual valve outputs
+static void updateValveLogState() {
+	engine->engineState.acrRearValve = enginePins.harleyAcr.getLogicValue();
+	engine->engineState.acrFrontValve = enginePins.harleyAcr2.getLogicValue();
+}
+
 static void harleyAdvAcrClose(HarleyAdvancedAcrActor* actor) {
 	if (!actor) {
 		return;
@@ -52,10 +58,12 @@ static void harleyAdvAcrClose(HarleyAdvancedAcrActor* actor) {
 
 	if (!actor->owner || !actor->owner->isEnabled()) {
 		actor->output->setValue(fallbackHigh);
+		updateValveLogState();
 		return;
 	}
 
 	actor->output->setValue(false);
+	updateValveLogState();
 }
 
 static void harleyAdvAcrOpen(HarleyAdvancedAcrActor* actor) {
@@ -67,10 +75,12 @@ static void harleyAdvAcrOpen(HarleyAdvancedAcrActor* actor) {
 
 	if (!actor->owner || !actor->owner->isEnabled()) {
 		actor->output->setValue(fallbackHigh);
+		updateValveLogState();
 		return;
 	}
 
 	actor->output->setValue(true);
+	updateValveLogState();
 
 	scheduleClose(*actor);
 	scheduleOpen(*actor); // plan next cycle
@@ -110,6 +120,7 @@ void HarleyAdvancedAcr::setOutputs(bool high) {
 		m_front->output->setValue(high);
 	}
 	engine->engineState.acrActive = high;
+	updateValveLogState();
 }
 
 void HarleyAdvancedAcr::initializeActors() {
@@ -154,6 +165,7 @@ void HarleyAdvancedAcr::updateAdvancedAcr() {
 
 	if (!isBrainPinValid(engineConfiguration->acrPin) || !isBrainPinValid(engineConfiguration->acrPin2)) {
 		m_mode = AcrMode::Off;
+		engine->engineState.acrMode = static_cast<uint8_t>(m_mode);
 		setOutputs(false);
 		ACR_DEBUG("pins invalid p1=%d p2=%d", (int)engineConfiguration->acrPin, (int)engineConfiguration->acrPin2);
 		return;
@@ -187,6 +199,7 @@ void HarleyAdvancedAcr::updateAdvancedAcr() {
 		ACR_DEBUG("mode %d->%d run=%d crank=%d spin=%d sync=%d mapCnt=%d syncCnt=%d", (int)m_mode, (int)desiredMode, running, cranking, spinningUp, synced, syncCounter, getTriggerCentral()->triggerState.getSynchronizationCounter());
 		m_mode = desiredMode;
 	}
+	engine->engineState.acrMode = static_cast<uint8_t>(m_mode);
 	bool enteringWindowed = (m_mode == AcrMode::Windowed && prevMode != AcrMode::Windowed);
 
 	switch (m_mode) {

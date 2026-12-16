@@ -1,5 +1,5 @@
 // Advanced per-cylinder Harley ACR scheduling
-// Initially off, once cranking both actuators stay on until sync is achieved, then follow angle windows.
+// Initially off, once cranking both actuators stay on until engine phase sync is achieved, then follow angle windows.
 // Once the engine is running, both actuators are held off.
 // Angles should be tuned to be open at compression phase and closed at about TDC of each cylinder
 
@@ -175,12 +175,16 @@ void HarleyAdvancedAcr::updateAdvancedAcr() {
 	bool cranking = engine->rpmCalculator.isCranking();
 	bool spinningUp = engine->rpmCalculator.isSpinningUp();
 	bool synced = getTriggerCentral()->triggerState.getShaftSynchronized();
+	// Until the cam has confirmed the engine phase, the 720 degree position is only a guess from the crank gap,
+	// which is 360 degrees off depending on the crank rest position. Windowed operation would then close the
+	// valves during the compression strokes and stall the starter, so keep them open while cranking.
+	bool phaseSynced = getTriggerCentral()->triggerState.hasSynchronizedPhase();
 	uint8_t syncCounter = engineConfiguration->vvtMode[0] == VVT_BOSCH_QUICK_START ? getTriggerCentral()->vvtCamCounter : getTriggerCentral()->mapVvt_sync_counter;
 	AcrMode desiredMode = AcrMode::Off;
 
 	if (running) {
 		desiredMode = AcrMode::Off;
-	} else if (!synced && (cranking || spinningUp)) {
+	} else if ((!synced || !phaseSynced) && (cranking || spinningUp)) {
 		desiredMode = AcrMode::ForceOn;
 	} else if (synced && syncCounter < 2 && (cranking || spinningUp)) {
 		// keep valves open until we've seen enough instant MAP sync confirmations
@@ -196,7 +200,7 @@ void HarleyAdvancedAcr::updateAdvancedAcr() {
 		if (desiredMode != AcrMode::Windowed) {
 			m_scheduled = false;
 		}
-		ACR_DEBUG("mode %d->%d run=%d crank=%d spin=%d sync=%d mapCnt=%d syncCnt=%d", (int)m_mode, (int)desiredMode, running, cranking, spinningUp, synced, syncCounter, getTriggerCentral()->triggerState.getSynchronizationCounter());
+		ACR_DEBUG("mode %d->%d run=%d crank=%d spin=%d sync=%d phase=%d mapCnt=%d syncCnt=%d", (int)m_mode, (int)desiredMode, running, cranking, spinningUp, synced, phaseSynced, syncCounter, getTriggerCentral()->triggerState.getSynchronizationCounter());
 		m_mode = desiredMode;
 	}
 	engine->engineState.acrMode = static_cast<uint8_t>(m_mode);
